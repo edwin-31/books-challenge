@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.literbooks.book.exception.ApiClientException;
 import io.github.cdimascio.dotenv.Dotenv;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
@@ -14,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+@Component
 public class ConsumeAPI {
 
     private final String baseUrl;
@@ -34,8 +36,7 @@ public class ConsumeAPI {
             throw new ApiClientException("The response is not a valid JSON object");
         }
 
-        System.out.println("reponse: " + responseBody);
-        return jsonElement.getAsJsonObject();
+         return jsonElement.getAsJsonObject();
     }
 
     public JsonArray fetchResultsAsArray(String endpoint) {

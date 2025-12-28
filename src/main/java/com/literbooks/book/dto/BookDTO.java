@@ -11,6 +11,6 @@ public class BookDTO {
     private Long id;
     private String title;
     private List<AuthorDTO> authors;
-    private List<String> languages;
+    private List<LanguageDTO> languages;
     private Long downloadCount;
 }

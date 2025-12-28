@@ -1,6 +1,8 @@
 package com.literbooks.book.service;
 
+import com.literbooks.book.dto.AuthorDTO;
 import com.literbooks.book.dto.BookDTO;
+import com.literbooks.book.exception.ApiClientException;
 import com.literbooks.book.mapper.BookMapper;
 import com.literbooks.book.model.Book;
 import com.literbooks.book.model.Author;
@@ -15,7 +17,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
 public class BookService {
 
     private final BookRepository bookRepository;
@@ -30,17 +31,15 @@ public class BookService {
         this.languageRepository = languageRepository;
     }
 
-    public void saveBookFromDto(BookDTO dto) {
-        // 1. Verificar si ya existe por ID (más fiable que por título)
+    @Transactional
+    public BookDTO saveBookFromDto(BookDTO dto) {
         if (bookRepository.existsById(dto.getId())) {
-            System.out.println("Libro con ID " + dto.getId() + " ya existe. Omitiendo.");
-            return;
+            System.out.println("Book with ID " + dto.getId() + " already exists. Skipping.");
+            return null;
         }
 
-        // 2. Mapear a entidad
         Book book = BookMapper.toEntity(dto);
 
-        // 3. Asociar autores e idiomas existentes o nuevos
         if (book.getAuthors() != null) {
             book.setAuthors(book.getAuthors().stream()
                     .map(this::getOrCreateAuthor)
@@ -52,9 +51,12 @@ public class BookService {
                     .collect(Collectors.toList()));
         }
 
-        // 4. Guardar (como entidad nueva, sin ID asignado desde BD → aunque viene en DTO, se ignora si ya existe)
-        book.setId(null); // Opcional: asegura que se cree como nuevo si decides no usar ID externo
-        bookRepository.save(book);
+        book.setId(null);
+        Book savedBook = bookRepository.save(book);
+        if (savedBook == null) {
+            throw new ApiClientException("Could not be saved");
+        }
+        return BookMapper.toDto(savedBook);
     }
     private Author getOrCreateAuthor(Author author) {
         return authorRepository.findByName(author.getName())
@@ -67,7 +69,38 @@ public class BookService {
     }
 
     @Transactional
-    public void saveAllBooksFromDtos(List<BookDTO> dtos) {
-        dtos.forEach(this::saveBookFromDto);
+    public List<BookDTO> saveAllBooksFromDtos(List<BookDTO> dtos) {
+        return dtos.stream()
+                .map(this::saveBookFromDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookDTO> listAllBooks() {
+        return bookRepository.findAll().stream()
+                .map(BookMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuthorDTO> listAllAuthors() {
+        return authorRepository.findAll().stream()
+                .map(BookMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuthorDTO> listAuthorsByYear(int year) {
+        return authorRepository.findByBirthYearLessThanEqualAndDeathYearGreaterThanEqual(year, year)
+                .stream()
+                .map(BookMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookDTO> listBooksByLanguage(String language) {
+        return bookRepository.findByLanguagesName(language).stream()
+                .map(BookMapper::toDto)
+                .collect(Collectors.toList());
     }
 }

@@ -23,7 +23,17 @@ public class BookMapper {
             .create();
 
     public static BookDTO toDto(JsonObject json) {
-        return gson.fromJson(json, BookDTO.class);
+        JsonArray languagesArray = json.getAsJsonArray("languages");
+        List<LanguageDTO> languages = new ArrayList<>();
+        if (languagesArray != null) {
+            for (int i = 0; i < languagesArray.size(); i++) {
+                languages.add(new LanguageDTO(languagesArray.get(i).getAsString()));
+            }
+        }
+        json.remove("languages");
+        BookDTO bookDTO = gson.fromJson(json, BookDTO.class);
+        bookDTO.setLanguages(languages);
+        return bookDTO;
     }
 
     public static List<BookDTO> toDtoList(JsonArray jsonArray) {
@@ -59,9 +69,9 @@ public class BookMapper {
                 .build();
     }
 
-    private static Language toLanguageEntity(String languageCode) {
+    private static Language toLanguageEntity(LanguageDTO dto) {
         return Language.builder()
-                .name(languageCode)
+                .name(dto.getName())
                 .build();
     }
 
@@ -69,5 +79,39 @@ public class BookMapper {
         return dtos.stream()
                 .map(BookMapper::toEntity)
                 .collect(Collectors.toList());
+    }
+
+    public static BookDTO toDto(Book book) {
+        return BookDTO.builder()
+                .id(book.getId())
+                .title(book.getTitle())
+                .downloadCount(book.getDownloadCount())
+                .authors(book.getAuthors() != null ?
+                        book.getAuthors().stream()
+                                .map(BookMapper::toDto)
+                                .collect(Collectors.toList()) : new ArrayList<>())
+                .languages(book.getLanguages() != null ?
+                        book.getLanguages().stream()
+                                .map(BookMapper::toDto)
+                                .collect(Collectors.toList()) : new ArrayList<>())
+                .build();
+    }
+
+    public static AuthorDTO toDto(Author author) {
+        return AuthorDTO.builder()
+                .name(author.getName())
+                .birthYear(author.getBirthYear())
+                .deathYear(author.getDeathYear())
+                .books(author.getBooks() != null ?
+                        author.getBooks().stream()
+                                .map(Book::getTitle)
+                                .collect(Collectors.toList()) : new ArrayList<>())
+                .build();
+    }
+
+    public static LanguageDTO toDto(Language language) {
+        return LanguageDTO.builder()
+                .name(language.getName())
+                .build();
     }
 }
